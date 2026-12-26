@@ -1,0 +1,33 @@
+<!-- Course: Parallel and Distributed Systems (2026 F) | Assignment 04: REST Architecture -->
+<!-- Group Members: Sabeel Haider (BsCs-2Y012515003), M Zohaib (BSSE012413006) - Dept. of Computer Science -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}PDC REST Cluster Monitor{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <nav class="navbar">
+    <div class="brand">PDC REST Cluster Monitor</div>
+    <div class="nav-links">
+      <a href="/" class="{{ 'active' if active_page == 'dashboard' else '' }}">Dashboard</a>
+      <a href="/tasks" class="{{ 'active' if active_page == 'tasks' else '' }}">Task Queue</a>
+      <a href="/nodes" class="{{ 'active' if active_page == 'nodes' else '' }}">Worker Nodes</a>
+      <a href="/architecture" class="{{ 'active' if active_page == 'architecture' else '' }}">REST & Architecture</a>
+    </div>
+  </nav>
+
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    Parallel and Distributed Systems (2026 F) — Assignment 04: REST Architecture |
+    Sabeel Haider (BsCs-2Y012515003) &amp; M Zohaib (BSSE012413006) — Dept. of Computer Science
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

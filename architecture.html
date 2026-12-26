@@ -1,0 +1,164 @@
+<!-- Course: Parallel and Distributed Systems (2026 F) | Assignment 04: REST Architecture -->
+<!-- Group Members: Sabeel Haider (BsCs-2Y012515003), M Zohaib (BSSE012413006) - Dept. of Computer Science -->
+{% extends "base.html" %}
+{% block title %}REST Architecture Info — PDC REST App{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>REST Architecture &amp; Distributed Client-Server Design</h1>
+  <p class="muted">
+    Representational State Transfer (REST) is an architectural style for distributed systems that relies on stateless
+    client-server communication, uniform resource identifiers (URIs), self-descriptive messages, and standard HTTP methods.
+  </p>
+</div>
+
+<div class="card">
+  <h2>Core REST Architectural Principles in Distributed Systems</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Principle / Constraint</th>
+        <th>Meaning in REST</th>
+        <th>How This App Applies It</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>Client-Server Separation</strong></td>
+        <td>UI concerns are separated from resource storage and scheduling logic so clients and servers evolve independently.</td>
+        <td>Browser pages (<code>fetch()</code>) act as the client while Flask routes under <code>/api/*</code> serve JSON resources.</td>
+      </tr>
+      <tr>
+        <td><strong>Statelessness</strong></td>
+        <td>Every HTTP request contains all information needed for the server to process it; no session state is stored between requests.</td>
+        <td>Each <code>GET</code>, <code>POST</code>, <code>PUT</code>, or <code>DELETE</code> call carries full parameters/JSON and reads/updates <code>data.json</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Resource-Based URIs</strong></td>
+        <td>System entities are modeled as nouns/resources (e.g., tasks and worker nodes) identified by clear URIs.</td>
+        <td>Uses <code>/api/tasks</code>, <code>/api/tasks/&lt;id&gt;</code>, <code>/api/nodes</code>, and <code>/api/nodes/&lt;id&gt;</code>.</td>
+      </tr>
+      <tr>
+        <td><strong>Uniform Interface &amp; JSON</strong></td>
+        <td>Standard HTTP verbs map to CRUD/state operations with structured representations such as JSON.</td>
+        <td>Uses <code>application/json</code> payloads and standard HTTP status codes (<code>200</code>, <code>201</code>, <code>400</code>, <code>404</code>).</td>
+      </tr>
+      <tr>
+        <td><strong>Cacheability &amp; Layered System</strong></td>
+        <td>Responses indicate cacheability, and intermediaries (reverse proxies, load balancers, cloud gateways) can sit between client and server.</td>
+        <td>Enables deployment behind reverse proxies/cloud platforms (such as Gunicorn + web host) without changing client code.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>REST API Endpoint Reference</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>HTTP Method</th>
+        <th>Endpoint</th>
+        <th>Idempotent?</th>
+        <th>Description &amp; Status Codes</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>GET</code></td>
+        <td><code>/api/tasks</code></td>
+        <td>Yes</td>
+        <td>Lists tasks (optional <code>?status=</code> filter). Returns <code>200 OK</code>.</td>
+      </tr>
+      <tr>
+        <td><code>GET</code></td>
+        <td><code>/api/tasks/&lt;id&gt;</code></td>
+        <td>Yes</td>
+        <td>Retrieves one task by ID. Returns <code>200 OK</code> or <code>404 Not Found</code>.</td>
+      </tr>
+      <tr>
+        <td><code>POST</code></td>
+        <td><code>/api/tasks</code></td>
+        <td>No</td>
+        <td>Creates a new distributed task from JSON body. Returns <code>201 Created</code> or <code>400 Bad Request</code>.</td>
+      </tr>
+      <tr>
+        <td><code>PUT</code></td>
+        <td><code>/api/tasks/&lt;id&gt;</code></td>
+        <td>Yes</td>
+        <td>Updates task progress, priority, status, or assigned node. Returns <code>200 OK</code> or <code>404</code>.</td>
+      </tr>
+      <tr>
+        <td><code>DELETE</code></td>
+        <td><code>/api/tasks/&lt;id&gt;</code></td>
+        <td>Yes</td>
+        <td>Deletes a task by ID. Returns <code>200 OK</code> or <code>404 Not Found</code>.</td>
+      </tr>
+      <tr>
+        <td><code>GET / POST / PUT</code></td>
+        <td><code>/api/nodes</code> &amp; <code>/api/nodes/&lt;id&gt;</code></td>
+        <td><code>GET</code>/<code>PUT</code> Yes, <code>POST</code> No</td>
+        <td>Lists, registers, or updates worker node availability and CPU load.</td>
+      </tr>
+      <tr>
+        <td><code>POST</code></td>
+        <td><code>/api/socket-check</code></td>
+        <td>No</td>
+        <td>Tests TCP socket reachability for a host/port using Python's <code>socket</code> module.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Client-Server Request &amp; Response Lifecycle</h2>
+  <pre>1. Client (Browser / JS fetch) sends HTTP request with headers (e.g., Content-Type: application/json) &amp; JSON body.
+2. Network / Reverse Proxy / Web Server routes request to Flask REST endpoint.
+3. Server validates input, executes operation on resource store (data.json), and sets HTTP status code.
+4. Server serializes result as JSON and returns response to Client.
+5. Client updates UI dynamically without reloading the full HTML page.</pre>
+</div>
+
+<div class="card">
+  <h2>Sample JSON Payloads</h2>
+  <pre>// POST /api/tasks  (Request Body)
+{
+  "title": "MapReduce Word Count Shard 2",
+  "assigned_node": "worker-node-02",
+  "priority": "high"
+}
+
+// 201 Created (Response Body)
+{
+  "message": "Task created",
+  "task": {
+    "id": 4,
+    "title": "MapReduce Word Count Shard 2",
+    "assigned_node": "worker-node-02",
+    "priority": "high",
+    "status": "queued",
+    "progress": 0,
+    "created_at": "2026-12-13T15:30:00Z"
+  }
+}</pre>
+</div>
+
+<div class="card">
+  <h2>Live REST Endpoint Inspector (GET /api/tasks)</h2>
+  <p class="muted">Click below to execute a live <code>GET</code> request and inspect the raw JSON response returned by the server.</p>
+  <button type="button" onclick="inspectTasksApi()">Send GET /api/tasks</button>
+  <pre id="apiInspectorOutput">Click "Send GET /api/tasks" to view live JSON response...</pre>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function inspectTasksApi() {
+    const out = document.getElementById("apiInspectorOutput");
+    out.textContent = "Requesting GET /api/tasks ...";
+    const res = await fetch("/api/tasks");
+    const json = await res.json();
+    out.textContent = `HTTP Status: ${res.status} ${res.statusText}\n\n` + JSON.stringify(json, null, 2);
+  }
+</script>
+{% endblock %}

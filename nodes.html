@@ -1,0 +1,122 @@
+<!-- Course: Parallel and Distributed Systems (2026 F) | Assignment 04: REST Architecture -->
+<!-- Group Members: Sabeel Haider (BsCs-2Y012515003), M Zohaib (BSSE012413006) - Dept. of Computer Science -->
+{% extends "base.html" %}
+{% block title %}Worker Nodes — PDC REST App{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Worker Nodes Registry</h1>
+  <p class="muted">Register worker nodes (<code>POST /api/nodes</code>), toggle node state (<code>PUT /api/nodes/&lt;id&gt;</code>), and run a TCP socket probe.</p>
+</div>
+
+<div class="card">
+  <h2>Register Worker Node</h2>
+  <form id="createNodeForm" class="form-grid">
+    <div>
+      <label for="nodeName">Node Name</label>
+      <input type="text" id="nodeName" placeholder="e.g., worker-node-04" required />
+    </div>
+    <div>
+      <label for="nodeHost">Host</label>
+      <input type="text" id="nodeHost" value="127.0.0.1" required />
+    </div>
+    <div>
+      <label for="nodePort">Port</label>
+      <input type="number" id="nodePort" value="5000" required />
+    </div>
+    <div>
+      <label for="nodeCpu">CPU Load (%)</label>
+      <input type="number" id="nodeCpu" value="20" min="0" max="100" required />
+    </div>
+    <div>
+      <button type="submit">Add Node</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Registered Nodes</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Host:Port</th>
+        <th>Status</th>
+        <th>CPU Load</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="nodesTableBody"></tbody>
+  </table>
+  <pre id="socketResult">Socket probe output will appear here...</pre>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function fetchNodes() {
+    const res = await fetch("/api/nodes");
+    const data = await res.json();
+    const tbody = document.getElementById("nodesTableBody");
+
+    tbody.innerHTML = (data.nodes || []).map(n => `
+      <tr>
+        <td>${n.id}</td>
+        <td>${n.name}</td>
+        <td>${n.host}:${n.port}</td>
+        <td><span class="badge ${n.status}">${n.status}</span></td>
+        <td>${n.cpu_load}%</td>
+        <td>
+          <button onclick="toggleNodeStatus(${n.id}, '${n.status}')">Toggle Status</button>
+          <button class="secondary" onclick="probeSocket('${n.host}', ${n.port})">Socket Check</button>
+        </td>
+      </tr>
+    `).join("") || `<tr><td colspan="6">No worker nodes registered</td></tr>`;
+  }
+
+  document.getElementById("createNodeForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      name: document.getElementById("nodeName").value,
+      host: document.getElementById("nodeHost").value,
+      port: parseInt(document.getElementById("nodePort").value, 10),
+      cpu_load: parseInt(document.getElementById("nodeCpu").value, 10),
+      status: "online"
+    };
+
+    const res = await fetch("/api/nodes", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    if (res.ok) {
+      document.getElementById("nodeName").value = "";
+      fetchNodes();
+    }
+  });
+
+  async function toggleNodeStatus(id, currentStatus) {
+    const nextStatus = currentStatus === "online" ? "draining" : "online";
+    await fetch(`/api/nodes/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status: nextStatus })
+    });
+    fetchNodes();
+  }
+
+  async function probeSocket(host, port) {
+    const res = await fetch("/api/socket-check", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ host, port })
+    });
+    const data = await res.json();
+    document.getElementById("socketResult").textContent = JSON.stringify(data, null, 2);
+  }
+
+  fetchNodes();
+</script>
+{% endblock %}

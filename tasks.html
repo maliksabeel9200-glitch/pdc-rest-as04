@@ -1,0 +1,120 @@
+<!-- Course: Parallel and Distributed Systems (2026 F) | Assignment 04: REST Architecture -->
+<!-- Group Members: Sabeel Haider (BsCs-2Y012515003), M Zohaib (BSSE012413006) - Dept. of Computer Science -->
+{% extends "base.html" %}
+{% block title %}Task Queue — PDC REST App{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Distributed Task Queue Manager</h1>
+  <p class="muted">Create (<code>POST</code>), read (<code>GET</code>), advance/update (<code>PUT</code>), and delete (<code>DELETE</code>) tasks using JSON.</p>
+</div>
+
+<div class="card">
+  <h2>Submit New Task (POST /api/tasks)</h2>
+  <form id="createTaskForm" class="form-grid">
+    <div>
+      <label for="taskTitle">Task Title</label>
+      <input type="text" id="taskTitle" placeholder="e.g., Parallel Sort Partition 4" required />
+    </div>
+    <div>
+      <label for="taskNode">Assigned Node</label>
+      <input type="text" id="taskNode" value="worker-node-01" required />
+    </div>
+    <div>
+      <label for="taskPriority">Priority</label>
+      <select id="taskPriority">
+        <option value="low">Low</option>
+        <option value="medium" selected>Medium</option>
+        <option value="high">High</option>
+      </select>
+    </div>
+    <div>
+      <button type="submit">Enqueue Task</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Tasks List</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Title</th>
+        <th>Node</th>
+        <th>Priority</th>
+        <th>Status</th>
+        <th>Progress</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="tasksTableBody"></tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function fetchTasks() {
+    const res = await fetch("/api/tasks");
+    const data = await res.json();
+    const tbody = document.getElementById("tasksTableBody");
+
+    tbody.innerHTML = (data.tasks || []).map(t => `
+      <tr>
+        <td>${t.id}</td>
+        <td>${t.title}</td>
+        <td>${t.assigned_node}</td>
+        <td>${t.priority}</td>
+        <td><span class="badge ${t.status}">${t.status}</span></td>
+        <td>${t.progress}%</td>
+        <td>
+          <button onclick="advanceTask(${t.id}, ${t.progress})">Advance (+25%)</button>
+          <button class="danger" onclick="deleteTask(${t.id})">Delete</button>
+        </td>
+      </tr>
+    `).join("") || `<tr><td colspan="7">No tasks in queue</td></tr>`;
+  }
+
+  document.getElementById("createTaskForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const payload = {
+      title: document.getElementById("taskTitle").value,
+      assigned_node: document.getElementById("taskNode").value,
+      priority: document.getElementById("taskPriority").value,
+      status: "queued",
+      progress: 0
+    };
+
+    const res = await fetch("/api/tasks", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+
+    if (res.ok) {
+      document.getElementById("taskTitle").value = "";
+      fetchTasks();
+    }
+  });
+
+  async function advanceTask(id, currentProgress) {
+    const nextProgress = Math.min(100, currentProgress + 25);
+    const nextStatus = nextProgress >= 100 ? "completed" : "running";
+
+    await fetch(`/api/tasks/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ progress: nextProgress, status: nextStatus })
+    });
+    fetchTasks();
+  }
+
+  async function deleteTask(id) {
+    await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+    fetchTasks();
+  }
+
+  fetchTasks();
+</script>
+{% endblock %}

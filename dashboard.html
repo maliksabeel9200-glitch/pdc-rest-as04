@@ -1,0 +1,113 @@
+<!-- Course: Parallel and Distributed Systems (2026 F) | Assignment 04: REST Architecture -->
+<!-- Group Members: Sabeel Haider (BsCs-2Y012515003), M Zohaib (BSSE012413006) - Dept. of Computer Science -->
+{% extends "base.html" %}
+{% block title %}Cluster Dashboard — PDC REST App{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h1>Distributed Cluster Dashboard</h1>
+  <p class="muted">Live overview fetched via REST JSON endpoints (<code>GET /api/tasks</code> and <code>GET /api/nodes</code>).</p>
+</div>
+
+<div class="grid-4">
+  <div class="stat-box">
+    <div class="muted">Total Tasks</div>
+    <div class="stat-value" id="totalTasks">-</div>
+  </div>
+  <div class="stat-box">
+    <div class="muted">Running / Queued</div>
+    <div class="stat-value" id="activeTasks">-</div>
+  </div>
+  <div class="stat-box">
+    <div class="muted">Completed Tasks</div>
+    <div class="stat-value" id="completedTasks">-</div>
+  </div>
+  <div class="stat-box">
+    <div class="muted">Online Worker Nodes</div>
+    <div class="stat-value" id="onlineNodes">-</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Recent Tasks</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Title</th>
+        <th>Node</th>
+        <th>Status</th>
+        <th>Progress</th>
+      </tr>
+    </thead>
+    <tbody id="recentTasksBody"></tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h2>Worker Nodes Snapshot</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Node Name</th>
+        <th>Endpoint</th>
+        <th>Status</th>
+        <th>CPU Load</th>
+      </tr>
+    </thead>
+    <tbody id="nodesSnapshotBody"></tbody>
+  </table>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function loadDashboard() {
+    const [tasksRes, nodesRes] = await Promise.all([
+      fetch("/api/tasks"),
+      fetch("/api/nodes")
+    ]);
+    const tasksData = await tasksRes.json();
+    const nodesData = await nodesRes.json();
+
+    const tasks = tasksData.tasks || [];
+    const nodes = nodesData.nodes || [];
+
+    document.getElementById("totalTasks").textContent = tasks.length;
+    document.getElementById("activeTasks").textContent = tasks.filter(
+      t => t.status === "running" || t.status === "queued"
+    ).length;
+    document.getElementById("completedTasks").textContent = tasks.filter(
+      t => t.status === "completed"
+    ).length;
+    document.getElementById("onlineNodes").textContent = nodes.filter(
+      n => n.status === "online"
+    ).length;
+
+    const recentTasksBody = document.getElementById("recentTasksBody");
+    recentTasksBody.innerHTML = tasks.map(t => `
+      <tr>
+        <td>${t.id}</td>
+        <td>${t.title}</td>
+        <td>${t.assigned_node}</td>
+        <td><span class="badge ${t.status}">${t.status}</span></td>
+        <td>${t.progress}%</td>
+      </tr>
+    `).join("") || `<tr><td colspan="5">No tasks available</td></tr>`;
+
+    const nodesBody = document.getElementById("nodesSnapshotBody");
+    nodesBody.innerHTML = nodes.map(n => `
+      <tr>
+        <td>${n.id}</td>
+        <td>${n.name}</td>
+        <td>${n.host}:${n.port}</td>
+        <td><span class="badge ${n.status}">${n.status}</span></td>
+        <td>${n.cpu_load}%</td>
+      </tr>
+    `).join("") || `<tr><td colspan="5">No nodes available</td></tr>`;
+  }
+
+  loadDashboard();
+</script>
+{% endblock %}
